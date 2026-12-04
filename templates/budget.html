@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="mb-4">
+  <i class="bi bi-credit-card"></i> Budget verwalten
+</h1>
+
+<div class="row">
+  <!-- Budget hinzufügen -->
+  <div class="col-lg-4 mb-4">
+    <div class="card border-0 sticky-lg-top" style="top: 100px;">
+      <div class="card-header bg-primary bg-opacity-10 border-bottom">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Budget setzen</h5>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">Monat: <strong>{{ month }}</strong></p>
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label" for="budget-category">Kategorie</label>
+            <select id="budget-category" name="category" class="form-select">
+              <option value="overall">📊 Gesamtbudget</option>
+              {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="budget-amount">Betrag</label>
+            <div class="input-group">
+              <span class="input-group-text">€</span>
+              <input type="number" step="0.01" id="budget-amount" name="amount" class="form-control" required>
+            </div>
+          </div>
+          
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-check-circle"></i> Speichern
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget-Übersicht -->
+  <div class="col-lg-8">
+    <div class="card border-0 mb-4">
+      <div class="card-header bg-transparent border-bottom">
+        <h5 class="mb-0">
+          <i class="bi bi-list-check"></i> Budgets für {{ month }}
+        </h5>
+      </div>
+      <div class="card-body">
+        {% if budgets %}
+        <div class="row g-3">
+          {% for name, b in budgets.items() %}
+          <div class="col-md-6">
+            <div class="stat-box">
+              <div class="stat-label">{{ name }}</div>
+              <div class="stat-value">€{{ '%.2f'|format(b.amount) }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center p-5">
+          <i class="bi bi-inbox" style="font-size: 3rem; color: var(--text-light);"></i>
+          <p class="text-muted mt-3 mb-0">Keine Budgets festgelegt</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Kategorien verwalten -->
+    <div class="card border-0">
+      <div class="card-header bg-secondary bg-opacity-10 border-bottom">
+        <h5 class="mb-0"><i class="bi bi-tags"></i> Kategorien</h5>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="input-group">
+            <input type="text" id="new-cat" class="form-control" placeholder="Neue Kategorie hinzufügen..." aria-label="Neue Kategorie">
+            <button id="add-cat" class="btn btn-primary">
+              <i class="bi bi-plus"></i> Hinzufügen
+            </button>
+          </div>
+        </div>
+
+        {% if categories %}
+        <div class="list-group">
+          {% for c in categories %}
+          <div class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ c.name }}</span>
+            <button class="btn btn-sm btn-danger btn-delete-cat" data-id="{{ c.id }}">
+              <i class="bi bi-trash"></i> Löschen
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center p-4">
+          <p class="text-muted mb-0">Noch keine Kategorien</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+document.getElementById('add-cat').addEventListener('click', function() {
+  const name = document.getElementById('new-cat').value;
+  if (!name) return;
+  
+  fetch('/categories', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'name=' + encodeURIComponent(name)
+  })
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('new-cat').value = '';
+    location.reload();
+  })
+  .catch(e => alert('Fehler: ' + e));
+});
+
+document.querySelectorAll('.btn-delete-cat').forEach(btn => {
+  btn.addEventListener('click', function() {
+    if (!confirm('Wirklich löschen?')) return;
+    fetch('/categories/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'id=' + this.dataset.id
+    })
+    .then(() => location.reload())
+    .catch(e => alert('Fehler: ' + e));
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}

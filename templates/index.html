@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="mb-1">Übersicht</h1>
+      <p class="text-muted">Monat: <strong>{{ month }}</strong></p>
+    </div>
+  </div>
+
+  <!-- Statistiken -->
+  <div class="row mb-4">
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="stat-box">
+        <div class="stat-label">Gesamtbudget</div>
+        <div class="stat-value">
+          {% if overall_amount %}€{{ '%.2f'|format(overall_amount) }}{% else %}<span class="text-muted">—</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="stat-box">
+        <div class="stat-label">Bisherige Ausgaben</div>
+        <div class="stat-value">€{{ '%.2f'|format(expenses) }}</div>
+      </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="stat-box">
+        <div class="stat-label">Verbleibend</div>
+        <div class="stat-value">
+          {% if remaining is not none %}
+            <span class="{% if remaining >= 0 %}text-success{% else %}text-danger{% endif %}">
+              €{{ '%.2f'|format(remaining) }}
+            </span>
+          {% else %}
+            <span class="text-muted">—</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="stat-box">
+        <div class="stat-label">Auslastung</div>
+        <div class="stat-value">
+          {% if percent is not none %}{{ (percent * 100)|int }}%{% else %}—{% endif %}
+        </div>
+        {% if warning == 'warn' %}
+          <small class="text-warning"><i class="bi bi-exclamation-triangle"></i> 80% erreicht</small>
+        {% elif warning == 'over' %}
+          <small class="text-danger"><i class="bi bi-exclamation-circle"></i> Budget überschritten</small>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Fortschrittsbalken -->
+  {% if percent is not none and overall_amount %}
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="card border-0">
+        <div class="card-body">
+          <h5 class="card-title">Budget-Auslastung</h5>
+          <progress class="w-100 d-block" style="height: 1rem;"
+                    value="{{ [percent * 100, 100]|min }}" max="100">
+            {{ (percent * 100)|int }}%
+          </progress>
+          <small class="text-muted d-block mt-2">
+            €{{ '%.2f'|format(expenses) }} von €{{ '%.2f'|format(overall_amount) }}
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Letzte Buchungen -->
+  <div class="row">
+    <div class="col-12">
+      <div class="card border-0">
+        <div class="card-header bg-transparent border-bottom border-1 p-3">
+          <h5 class="mb-0">
+            <i class="bi bi-receipt"></i> Letzte Buchungen
+          </h5>
+        </div>
+        <div class="card-body p-0">
+          {% if recent %}
+          <div class="list-group list-group-flush">
+            {% for t in recent %}
+            <div class="list-group-item">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h6 class="mb-1">
+                    {% if t.category %}
+                      <span class="badge bg-primary">{{ t.category.name }}</span>
+                    {% else %}
+                      <span class="badge bg-secondary">Sonstige</span>
+                    {% endif %}
+                    {{ t.description }}
+                  </h6>
+                  <small class="text-muted">{{ t.date.strftime('%d. %B %Y') }}</small>
+                </div>
+                <div class="text-end">
+                  <strong class="{% if t.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                    {% if t.type == 'expense' %}-{% else %}+{% endif %}€{{ '%.2f'|format(t.amount) }}
+                  </strong>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="p-4 text-center text-muted">
+            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+            <p class="mt-2">Keine Buchungen vorhanden</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

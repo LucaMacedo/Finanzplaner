@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center min-vh-100 align-items-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="card shadow-lg border-0">
+      <div class="card-body p-5">
+        <div class="text-center mb-4">
+          <i class="bi bi-person-plus text-primary" style="font-size: 2.5rem;"></i>
+          <h2 class="mt-3 mb-0">Neues Konto</h2>
+          <p class="text-muted">Starten Sie heute</p>
+        </div>
+
+        <form method="post" action="/register">
+          <div class="mb-4">
+            <label class="form-label" for="register-username">Benutzername</label>
+            <input type="text" id="register-username" name="username" class="form-control form-control-lg" required autofocus
+                   placeholder="Wählen Sie einen Benutzernamen">
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="register-password">Passwort</label>
+            <input type="password" id="register-password" name="password" class="form-control form-control-lg" required
+                   placeholder="Sicheres Passwort">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+            <i class="bi bi-check-circle"></i> Konto erstellen
+          </button>
+        </form>
+
+        <hr class="my-4">
+        
+        <p class="text-center text-muted mb-0">
+          Schon registriert? <a href="/login" class="fw-bold">Hier anmelden</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="mb-4">
+  <i class="bi bi-piggy-bank"></i> Sparziele verwalten
+</h1>
+
+<!-- Seiten-spezifisches Styling für Platzhalter -->
+<style>
+  input::placeholder,
+  textarea::placeholder {
+    color: #FFFFFF;
+    opacity: 1; /* wichtig für bessere Sichtbarkeit im Dark Mode */
+  }
+
+  /* Für ältere Browser / Engines optional */
+  input::-webkit-input-placeholder,
+  textarea::-webkit-input-placeholder {
+    color: #FFFFFF;
+  }
+
+  input:-ms-input-placeholder,
+  textarea:-ms-input-placeholder {
+    color: #FFFFFF;
+  }
+
+  input::-ms-input-placeholder,
+  textarea::-ms-input-placeholder {
+    color: #FFFFFF;
+  }
+</style>
+
+<!-- Section Navigation -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div class="btn-group">
+    <a href="#goal-form" class="btn btn-outline-secondary">
+      <i class="bi bi-plus-circle"></i> Sparziel anlegen / bearbeiten
+    </a>
+    <a href="#goal-list" class="btn btn-outline-secondary">
+      <i class="bi bi-list-check"></i> Meine Sparziele
+    </a>
+  </div>
+</div>
+
+<!-- Flash-Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="mb-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} mb-2">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="row">
+  <!-- Formular für neues / zu bearbeitendes Sparziel -->
+  <div class="col-lg-4 mb-4" id="goal-form">
+    <div class="card border-0 sticky-lg-top" style="top: 100px;">
+      <div class="card-header bg-primary bg-opacity-10 border-bottom">
+        <h5 class="mb-0">
+          {% if edit_goal %}
+            <i class="bi bi-pencil-square"></i> Sparziel bearbeiten
+          {% else %}
+            <i class="bi bi-plus-circle"></i> Neues Sparziel anlegen
+          {% endif %}
+        </h5>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{% if edit_goal %}{{ url_for('goals.update_goal', goal_id=edit_goal.id) }}{% else %}{{ url_for('goals.create_goal') }}{% endif %}">
+          <div class="mb-3">
+            <label class="form-label" for="goal-name">Bezeichnung</label>
+            <input
+              type="text"
+              id="goal-name"
+              name="name"
+              class="form-control"
+              required
+              value="{{ edit_goal.name if edit_goal else '' }}"
+              placeholder="z. B. Urlaub, neue Küche, Notfallfonds"
+            >
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="goal-target-amount">Zielbetrag (€)</label>
+            <div class="input-group">
+              <span class="input-group-text">€</span>
+              <input
+                type="number"
+                id="goal-target-amount"
+                name="target_amount"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                required
+                value="{{ edit_goal.target_amount if edit_goal else '' }}"
+                placeholder="0,00"
+              >
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="goal-deadline">Zieldatum</label>
+            <input
+              type="date"
+              id="goal-deadline"
+              name="deadline"
+              class="form-control"
+              required
+              value="{{ edit_goal.deadline.isoformat() if edit_goal else '' }}"
+            >
+            <small class="text-muted">Bis wann möchtest du dein Ziel erreichen?</small>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="goal-frequency">Einzahlungsrhythmus</label>
+            <select
+              id="goal-frequency"
+              name="contribution_frequency"
+              class="form-select"
+              required
+            >
+              <option value="monthly" {% if edit_goal and edit_goal.contribution_frequency == 'monthly' %}selected{% endif %}>Monatlich</option>
+              <option value="weekly" {% if edit_goal and edit_goal.contribution_frequency == 'weekly' %}selected{% endif %}>Wöchentlich</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="goal-reason">Warum möchtest du dafür sparen?</label>
+            <textarea
+              id="goal-reason"
+              name="reason"
+              class="form-control"
+              rows="4"
+              placeholder="Beschreibe kurz, warum dieses Sparziel wichtig für dich ist."
+            >{{ edit_goal.reason if edit_goal else '' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-100 mb-2">
+            {% if edit_goal %}
+              <i class="bi bi-check-circle"></i> Änderungen speichern
+            {% else %}
+              <i class="bi bi-check-circle"></i> Sparziel anlegen
+            {% endif %}
+          </button>
+
+          {% if edit_goal %}
+            <a href="{{ url_for('goals.list_goals') }}" class="btn btn-outline-secondary w-100">
+              <i class="bi bi-x-circle"></i> Bearbeitung abbrechen
+            </a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Übersicht und Einzahlungen für Sparziele -->
+  <div class="col-lg-8" id="goal-list">
+    <!-- Optional: kleine Stats-Box -->
+    <div class="stat-box mb-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="stat-label">Anzahl Sparziele</div>
+          <div class="stat-value">{{ goals|length }}</div>
+        </div>
+        {% if goals %}
+        <div>
+          <div class="stat-label">Gesamtzielbetrag</div>
+          <div class="stat-value">
+            €{{ '%.2f'|format(goals | map(attribute='target_amount') | sum) }}
+          </div>
+        </div>
+        <div>
+          <div class="stat-label">Bereits gespart</div>
+          <div class="stat-value text-success">
+            €{{ '%.2f'|format(goals | map(attribute='current_amount') | sum) }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% if goals %}
+      <div class="stat-change mt-2">
+        Fortschritt über alle Ziele: 
+        {% set total_target = goals | map(attribute='target_amount') | sum %}
+        {% set total_current = goals | map(attribute='current_amount') | sum %}
+        {% if total_target > 0 %}
+          {% set total_progress = (total_current / total_target * 100) %}
+          {{ '%.1f'|format(total_progress) }} %
+        {% else %}
+          0 %
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="stat-change mt-2 text-muted">
+        Lege dein erstes Sparziel an, um deinen Fortschritt zu verfolgen.
+      </div>
+      {% endif %}
+    </div>
+
+    {% if goals %}
+      {% for goal in goals %}
+      <div class="card border-0 mb-4 shadow-sm">
+        <div class="card-header bg-secondary bg-opacity-10 border-bottom">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <h5 class="mb-0">
+                <i class="bi bi-bullseye"></i> {{ goal.name }}
+              </h5>
+              <small class="text-muted">
+                Zielbetrag: €{{ '%.2f'|format(goal.target_amount) }} · Zieldatum: {{ goal.deadline.strftime('%d.%m.%Y') }}
+              </small>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-primary">
+                Fortschritt: {{ goal.progress_percentage() }} %
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- Fortschrittsbalken -->
+          <div class="mb-3">
+            <div class="progress">
+              <div class="progress-bar" style="width: {{ goal.progress_percentage() }}%;"></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <span class="text-muted">
+                Aktuell gespart: €{{ '%.2f'|format(goal.current_amount) }}
+              </span>
+              <span class="text-muted">
+                Verbleibend: €{{ '%.2f'|format(goal.remaining_amount()) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Details -->
+          <div class="row mb-3">
+            <div class="col-md-6 mb-2">
+              <p class="mb-1">
+                <strong>Rhythmus:</strong>
+                {{ "Wöchentlich" if goal.contribution_frequency == "weekly" else "Monatlich" }}
+              </p>
+              <p class="mb-1">
+                <strong>Empfohlene Rate:</strong>
+                €{{ '%.2f'|format(goal.recommended_installment()) }}
+                pro {{ "Woche" if goal.contribution_frequency == "weekly" else "Monat" }}
+              </p>
+            </div>
+            <div class="col-md-6 mb-2">
+              <p class="mb-1">
+                <strong>Grund:</strong><br>
+                <span class="text-muted">{{ goal.reason or 'Kein Grund angegeben' }}</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Einzahlungsformular -->
+          <div class="card bg-transparent border-0 mb-3">
+            <div class="card-body p-0">
+              <h6 class="mb-3"><i class="bi bi-wallet2"></i> Einzahlung auf dieses Sparziel</h6>
+              <form method="POST" action="{{ url_for('goals.deposit_to_goal', goal_id=goal.id) }}" class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label" for="deposit-amount-{{ goal.id }}">Einzahlung (€)</label>
+                  <div class="input-group">
+                    <span class="input-group-text">€</span>
+                    <input
+                      type="number"
+                      id="deposit-amount-{{ goal.id }}"
+                      name="deposit_amount"
+                      class="form-control"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      placeholder="0,00"
+                    >
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="deposit-date-{{ goal.id }}">Buchungsdatum</label>
+                  <input
+                    type="date"
+                    id="deposit-date-{{ goal.id }}"
+                    name="deposit_date"
+                    class="form-control"
+                  >
+                  <small class="text-muted">Standard: heutiges Datum, falls leer.</small>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                  <button type="submit" class="btn btn-success w-100">
+                    <i class="bi bi-arrow-down-circle"></i> Einzahlung buchen
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Aktionen: Bearbeiten / Löschen -->
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <div>
+              <a href="{{ url_for('goals.edit_goal_form', goal_id=goal.id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-pencil"></i> Bearbeiten
+              </a>
+              <form
+                method="POST"
+                action="{{ url_for('goals.delete_goal', goal_id=goal.id) }}"
+                class="d-inline"
+                onsubmit="return confirm('Sparziel wirklich löschen?');"
+              >
+                <button type="submit" class="btn btn-danger btn-sm">
+                  <i class="bi bi-trash"></i> Löschen
+                </button>
+              </form>
+            </div>
+            <div class="text-muted">
+              Zugehöriger User-ID: {{ goal.user_id }}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="card border-0">
+        <div class="card-body text-center p-5">
+          <i class="bi bi-inbox" style="font-size: 3rem; color: var(--text-light);"></i>
+          <p class="text-muted mt-3 mb-0">
+            Noch keine Sparziele vorhanden.<br>
+            Lege auf der linken Seite dein erstes Sparziel an.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

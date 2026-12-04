@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h4>Auswertung für {{ month }}</h4>
+  <div class="row">
+    <div class="col-md-6">
+      <canvas id="pieChart"></canvas>
+    </div>
+    <div class="col-md-6">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = {{ labels|tojson }};
+const data = {{ data|tojson }};
+const days = {{ days|tojson }};
+const values = {{ values|tojson }};
+
+const pieCtx = document.getElementById('pieChart');
+if (pieCtx) {
+  new Chart(pieCtx, {
+    type: 'pie',
+    data: { labels: labels, datasets: [{ data: data, backgroundColor: ['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc949'] }] }
+  });
+}
+
+const lineCtx = document.getElementById('lineChart');
+if (lineCtx) {
+  new Chart(lineCtx, {
+    type: 'line',
+    data: { labels: days, datasets: [{ label: 'Kumulierte Ausgaben', data: values, borderColor: '#e15759', fill: false }] },
+    options: { scales: { x: { display: false } } }
+  });
+}
+</script>
+{% endblock %}

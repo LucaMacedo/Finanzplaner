@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="mb-4">
+  <i class="bi bi-receipt"></i> Buchungen verwalten
+</h1>
+
+<div class="row">
+  <!-- Formular für neue Buchung -->
+  <div class="col-lg-4 mb-4">
+    <div class="card border-0 sticky-lg-top" style="top: 100px;">
+      <div class="card-header bg-primary bg-opacity-10 border-bottom">
+        <h5 class="mb-0"><i class="bi bi-plus-circle"></i> Neue Buchung</h5>
+      </div>
+      <div class="card-body">
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label" for="tx-date">Datum</label>
+            <input type="date" id="tx-date" name="date" class="form-control" value="{{ today if today else '' }}" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="tx-type">Typ</label>
+            <select id="tx-type" name="type" class="form-select">
+              <option value="expense">💸 Ausgabe</option>
+              <option value="income">💰 Einnahme</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="tx-amount">Betrag</label>
+            <div class="input-group">
+              <span class="input-group-text">€</span>
+              <input type="number" step="0.01" id="tx-amount" name="amount" class="form-control" required>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="tx-category">Kategorie</label>
+            <select id="tx-category" name="category" class="form-select">
+              <option value="">Keine Kategorie</option>
+              {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="tx-description">Beschreibung</label>
+            <input type="text" id="tx-description" name="description" class="form-control" placeholder="Optional">
+          </div>
+          
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="bi bi-check-circle"></i> Speichern
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Buchungsliste -->
+  <div class="col-lg-8">
+    <div class="card border-0 mb-4">
+      <div class="card-header bg-secondary bg-opacity-10 border-bottom p-3">
+        <h5 class="mb-0"><i class="bi bi-filter"></i> Filter</h5>
+      </div>
+      <div class="card-body">
+        <form method="get" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="filter-month">Monat</label>
+            <input type="month" id="filter-month" name="month" class="form-control" value="{{ month if month else '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="filter-category">Kategorie</label>
+            <select id="filter-category" name="category" class="form-select">
+              <option value="">Alle Kategorien</option>
+              {% for c in categories %}
+                <option value="{{ c.id }}" {% if selected_category and selected_category|int==c.id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-secondary">
+              <i class="bi bi-search"></i> Filtern
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Buchungstabelle -->
+    {% if transactions %}
+    <div class="card border-0">
+      <div class="card-header bg-transparent border-bottom">
+        <h5 class="mb-0">{{ transactions|length }} Buchung{{ 'en' if transactions|length != 1 else '' }}</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Datum</th>
+                <th>Kategorie</th>
+                <th>Beschreibung</th>
+                <th class="text-end">Betrag</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in transactions %}
+              <tr>
+                <td class="fw-bold">{{ t.date.strftime('%d.%m.%Y') }}</td>
+                <td>
+                  {% if t.category %}
+                    <span class="badge bg-primary">{{ t.category.name }}</span>
+                  {% else %}
+                    <span class="badge bg-secondary">—</span>
+                  {% endif %}
+                </td>
+                <td>{{ t.description or '—' }}</td>
+                <td class="text-end fw-bold">
+                  <span class="{% if t.type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                    {% if t.type == 'expense' %}-{% else %}+{% endif %}€{{ '%.2f'|format(t.amount) }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0">
+      <div class="card-body text-center p-5">
+        <i class="bi bi-inbox" style="font-size: 3rem; color: var(--text-light);"></i>
+        <p class="text-muted mt-3 mb-0">Keine Buchungen gefunden</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
